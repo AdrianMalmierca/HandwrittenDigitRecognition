@@ -16,11 +16,11 @@ fichier_modele = os.path.join(
 )
 
 def sauvegarder_modele():
-    np.savez(fichier_modele, W1=W1, W2=W2, b1=b1, b2=b2, loss_history=loss_history)
+    np.savez(fichier_modele, W1=W1, W2=W2, b1=b1, b2=b2, loss_history=loss_history, accuracy_history=accuracy_history)
 
 #recover data
 def charger_modele():
-    global W1, W2, b1, b2, loss_history
+    global W1, W2, b1, b2, loss_history, accuracy_history
 
     with np.load(fichier_modele) as data:
         W1 = data["W1"]
@@ -28,6 +28,11 @@ def charger_modele():
         b1 = data["b1"]
         b2 = data["b2"]
         loss_history = data["loss_history"].tolist()
+
+        if "accuracy_history" in data.files:
+            accuracy_history = data["accuracy_history"].tolist()
+        else:
+            accuracy_history = []
 
 n_entrees = 1024
 n_cachees = 64
@@ -180,6 +185,7 @@ print("Perte initiale :", L())
 lr = 0.01
 batch_size = 32
 loss_history = []
+accuracy_history = []
 
 if os.path.exists(fichier_modele):
 
@@ -225,6 +231,15 @@ else:
 
         loss_history.append(L())
 
+        #Calculate accuracy on test data
+        _, _, y_test = f(donnees_test)
+
+        predictions = np.argmax(y_test, axis=1)
+
+        precision = np.mean(predictions == t_test) * 100
+
+        accuracy_history.append(precision)
+
         print("Epoch :", epoch + 1,
               "Perte :", loss_history[-1])
 
@@ -250,6 +265,17 @@ plt.plot(loss_history)
 plt.xlabel("Itérations")
 plt.ylabel("Perte (L)")
 plt.title("Évolution de la fonction de perte")
+plt.grid(True)
+plt.show()
+
+#Accuracy evolution
+plt.plot(range(1, len(accuracy_history) + 1), accuracy_history)
+
+plt.xlabel("Époques")
+plt.ylabel("Précision (%)")
+plt.title("Évolution de la précision du modèle")
+
+plt.ylim(0, 100)
 plt.grid(True)
 plt.show()
 
